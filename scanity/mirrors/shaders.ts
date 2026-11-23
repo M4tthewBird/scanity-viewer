@@ -1,4 +1,4 @@
-// Shader sources for the mirror portals feature, copied from the Splat Portal
+// Shader sources for the mirror and window portals, copied from the Splat Portal
 // Mirror Tool (https://portalmirror.atlux.one, MIT - see
 // /splat-portal-mirror-tool): the splat cull chunk (CULL_GLSL) and the mirror
 // surface material (mirrorMaterial) with the same uniforms, data layout and
@@ -10,7 +10,7 @@
 // rows, packed once per frame in mirror-portals.ts), identical to the tool's:
 //   rows 0-3: the 4 columns of the mirror's world -> local inverse matrix
 //   row 4:    the mirror's world-space plane (normal.xyz, d)
-//   row 5:    (shape [0=circle,1=rect,2=capsule], r, capHalf, enabled)
+//   row 5:    (shape [0=circle,1=rect,2=capsule], r, capHalf, enabled: 0 off, 1 mirror, 2 window)
 //   row 6:    (halfT, offset, -, -)
 export const MAX_MIRRORS = 8;
 export const MIRROR_DATA_ROWS = 7;
@@ -86,7 +86,7 @@ void modifySplatCenter(inout vec3 center) {
             if (float(i) >= uMirrorCount) { break; }
             float fi = float(i);
             vec4 pa = mParA(fi);
-            if (pa.w < 0.5) { continue; }
+            if (pa.w < 0.5 || pa.w > 1.5) { continue; }   // off, or a window (it reflects nothing)
             vec4 pl = mPlane(fi);
             float dM = dot(pl.xyz, uMainCamPos) + pl.w;
             vec3 reflCam = uMainCamPos - 2.0 * dM * pl.xyz;
@@ -192,7 +192,7 @@ fn modifySplatCenter(center: ptr<function, vec3f>) {
             if (f32(i) >= uniform.uMirrorCount) { break; }
             let fi = f32(i);
             let pa = mParA(fi);
-            if (pa.w < 0.5) { continue; }
+            if (pa.w < 0.5 || pa.w > 1.5) { continue; }   // off, or a window (it reflects nothing)
             let pl = mPlane(fi);
             let dM = dot(pl.xyz, uniform.uMainCamPos) + pl.w;
             let reflCam = uniform.uMainCamPos - 2.0 * dM * pl.xyz;
@@ -302,6 +302,118 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
         col = uniform.tint * 0.14;               // dim flat so an inactive mirror still reads
     }
     output.color = vec4f(col, 1.0);
+    return output;
+}
+`;
+
+// A window: the view behind it is a panorama (equirectangular, from the scene's folder) looked up
+// along each camera's own view ray (view_position, set by the engine per camera, so a window seen in
+// a mirror shows the view from the reflection's side), as the tool's window portal samples its HDRI.
+// The panorama lies at infinity: a view, not a room behind the wall.
+export const WINDOW_SURFACE_VERTEX_GLSL = `
+attribute vec3 aPosition;
+uniform mat4 matrix_model;
+uniform mat4 matrix_viewProjection;
+varying vec3 vWorld;
+void main() {
+    vec4 wp = matrix_model * vec4(aPosition, 1.0);
+    vWorld = wp.xyz;
+    gl_Position = matrix_viewProjection * wp;
+}
+`;
+
+export const WINDOW_SURFACE_FRAGMENT_GLSL = `
+uniform vec3 view_position;
+uniform sampler2D tView;
+uniform float uRot;
+uniform float uBright;
+varying vec3 vWorld;
+void main() {
+    vec3 dir = normalize(vWorld - view_position);
+    float u = (atan(dir.x, dir.z) - uRot) / 6.28318530718 + 0.5;
+    float v = acos(clamp(dir.y, -1.0, 1.0)) / 3.14159265359;
+    gl_FragColor = vec4(texture2D(tView, vec2(fract(u), v)).rgb * uBright, 1.0);
+}
+`;
+
+export const WINDOW_SURFACE_VERTEX_WGSL = `
+attribute aPosition: vec3f;
+uniform matrix_model: mat4x4f;
+uniform matrix_viewProjection: mat4x4f;
+varying vWorld: vec3f;
+@vertex
+fn vertexMain(input: VertexInput) -> VertexOutput {
+    var output: VertexOutput;
+    let wp = uniform.matrix_model * vec4f(input.aPosition, 1.0);
+    output.vWorld = wp.xyz;
+    output.position = uniform.matrix_viewProjection * wp;
+    return output;
+}
+`;
+
+export const WINDOW_SURFACE_FRAGMENT_WGSL = `
+var tView: texture_2d<f32>;
+var tViewSampler: sampler;
+uniform view_position: vec3f;
+uniform uRot: f32;
+uniform uBright: f32;
+varying vWorld: vec3f;
+@fragment
+fn fragmentMain(input: FragmentInput) -> FragmentOutput {
+    var output: FragmentOutput;
+    let dir = normalize(input.vWorld - uniform.view_position);
+    let u = (atan2(dir.x, dir.z) - uniform.uRot) / 6.28318530718 + 0.5;
+    let v = acos(clamp(dir.y, -1.0, 1.0)) / 3.14159265359;
+    output.color = vec4f(textureSample(tView, tViewSampler, vec2f(fract(u), v)).rgb * uniform.uBright, 1.0);
+    return output;
+}
+`;
+
+// A window's frame: its colour, lit a little from above so the bars read as solid.
+export const FRAME_VERTEX_GLSL = `
+attribute vec3 aPosition;
+attribute vec3 aNormal;
+uniform mat4 matrix_model;
+uniform mat4 matrix_viewProjection;
+varying vec3 vNormal;
+void main() {
+    vNormal = normalize((matrix_model * vec4(aNormal, 0.0)).xyz);
+    gl_Position = matrix_viewProjection * matrix_model * vec4(aPosition, 1.0);
+}
+`;
+
+export const FRAME_FRAGMENT_GLSL = `
+uniform vec3 uColor;
+varying vec3 vNormal;
+void main() {
+    float light = 0.7 + 0.3 * max(dot(normalize(vNormal), normalize(vec3(0.35, 0.85, 0.4))), 0.0);
+    gl_FragColor = vec4(uColor * light, 1.0);
+}
+`;
+
+export const FRAME_VERTEX_WGSL = `
+attribute aPosition: vec3f;
+attribute aNormal: vec3f;
+uniform matrix_model: mat4x4f;
+uniform matrix_viewProjection: mat4x4f;
+varying vNormal: vec3f;
+@vertex
+fn vertexMain(input: VertexInput) -> VertexOutput {
+    var output: VertexOutput;
+    output.vNormal = normalize((uniform.matrix_model * vec4f(input.aNormal, 0.0)).xyz);
+    output.position = uniform.matrix_viewProjection * uniform.matrix_model * vec4f(input.aPosition, 1.0);
+    return output;
+}
+`;
+
+export const FRAME_FRAGMENT_WGSL = `
+uniform uColor: vec3f;
+varying vNormal: vec3f;
+@fragment
+fn fragmentMain(input: FragmentInput) -> FragmentOutput {
+    var output: FragmentOutput;
+    let light = 0.7 + 0.3 * max(dot(normalize(input.vNormal), normalize(vec3f(0.35, 0.85, 0.4))), 0.0);
+    output.color = vec4f(uniform.uColor * light, 1.0);
     return output;
 }
 `;

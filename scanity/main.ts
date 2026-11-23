@@ -17,6 +17,7 @@ import { initLoadingBar, initLoadingCover } from './loading-bar';
 import { initLoadingGlow } from './loading-glow';
 import { initMirrors } from './mirrors';
 import { initOrbitOnly, prepareOrbitOnly } from './orbit-only';
+import { initSkyboxProjection } from './skybox-projection';
 import { initWalkOnly } from './walk-only';
 
 declare global {
@@ -73,6 +74,9 @@ if (orbitOnly) {
 if (mirrorsUrl) {
     initMirrors(viewer, mirrorsUrl);
 }
+
+// the 360° background turned, or on a dome at its scale, as Scanity Studio set it
+sceneSettings.then((json) => initSkyboxProjection(viewer, json));
 
 if (options.ui !== false) {
     initBrand(root);

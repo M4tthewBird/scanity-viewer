@@ -28,7 +28,8 @@ Current base: **SuperSplat Viewer 1.43.2** (PlayCanvas engine 2.24.1).
 | `help-panel.ts`, `help-strings.json` | The quick-start guide: opens by itself on the first visit (already while loading) with the controls of the current mode, desktop / touch tabs, "don't show again"; reopened from the info panel. Upstream's controls panel at the bottom right stays as it is |
 | `annotation-links.ts` | A button in an annotation's panel that opens a page in a new tab (e.g. booking), from `"extras": { "link": { "url": …, "label": … } }` on that annotation in the scene's `settings.json` |
 | `annotation-list.ts` | Clicking the annotation title opens a list of all annotations; on touch the navigator sits in the bottom row |
-| `mirrors/` | Live mirror reflections from `mirrors.json`, at the quality its `quality` section asks for (see Mirror quality) |
+| `mirrors/` | Live mirror reflections from `mirrors.json`, at the quality its `quality` section asks for (see Mirror quality), and windows with a view and a frame (see Windows). Scanity Studio's Editor carries a copy of `mirror-portals.ts`, `shaders.ts` and `types.ts` (`src/mirrors/`) for its preview: keep the two in step |
+| `skybox-projection.ts` | The 360° background turned, or drawn on a dome over the floor at its real size, from `background.skyboxRotation` and `background.skyboxProjection` in `settings.json` (see 360° background on a dome) |
 | `defaults.ts` | Gaming controls (joystick) on by default on touch when the scene is walkable |
 | `joystick.ts` | Marks the held joystick so the theme can brighten it |
 | `walk-only.ts` | `?walkonly`: keeps the viewer in walk mode |
@@ -77,7 +78,7 @@ These are on top of upstream's, which are listed in `README.md`:
 
 ## Mirror quality (`mirrors.json`)
 
-Every reflecting mirror renders the scene a second time, so mirrors cost frame rate. The viewer already renders each reflection only over the part of the screen the mirror covers. A `quality` section next to `mirrors` in the scene's `mirrors.json` (added by hand after exporting from the tool) tunes that per scene, without a new viewer build:
+Every reflecting mirror renders the scene a second time, so mirrors cost frame rate. The viewer already renders each reflection only over the part of the screen the mirror covers. A `quality` section next to `mirrors` in the scene's `mirrors.json` (added by hand after exporting from the tool, or set in Scanity Studio's Editor) tunes that per scene, without a new viewer build:
 
 ```json
 {
@@ -97,6 +98,38 @@ Every reflecting mirror renders the scene a second time, so mirrors cost frame r
 | `minOpacity` | Splats fainter than this (`0`–`1`) are left out of the reflections, which saves drawing them; they still count in ministats' splat number and are still sorted | `0` (none left out) |
 | `lod` | The finest LOD level reflections draw, in a LOD scene (`lod-meta.json`). The engine fills each camera's splat budget, so without it a reflection draws and sorts as many splats as the main view; at `2` it draws the third level instead (e.g. 750k of 3M). Reflections then draw a copy of the scene limited to those levels, which streams from the same files. Ignored for a single-file scene | `0` (the main view's detail) |
 | `mobile` | Any of the above, used instead on phones and tablets | the values above |
+
+## Windows (`mirrors.json`)
+
+Scanity Studio's Editor places windows as well as mirrors and writes them into the same `mirrors.json`, in a `windows` list beside `mirrors`. A window cuts its hole through the splats like a mirror and shows a view instead of a reflection: a panorama (equirectangular image) beside `mirrors.json` in the scene folder, looked up along each camera's view ray, so it lies at infinity like a view through glass. Windows show in the mirrors too. Mirrors and windows together are at most eight.
+
+```json
+"windows": [
+  {
+    "shape": "rect", "position": [x, y, z], "rotation": [x, y, z, w], "scale": [1, 1, 1],
+    "radius": 1.2, "height": 1.4, "cullFront": 0.1, "cullBack": 0, "enabled": true,
+    "view": "okno-mesto.webp", "viewRotation": 0, "brightness": 1,
+    "frame": { "style": "cross", "color": [0.95, 0.95, 0.94], "width": 0.05, "depth": 0.06 }
+  }
+]
+```
+
+| Key | Meaning |
+| --- | ------- |
+| shape … enabled | As a mirror's: the same frame (the tool's, turned 180° about Y on load) and the same hole |
+| `view` | The panorama's file name, beside `mirrors.json` |
+| `viewRotation`, `brightness` | The panorama turned about the vertical (degrees), and brightened (1 as it is) |
+| `frame` | `style`: `none`, `frame` (round the opening), `cross` (and a bar each way through the middle) or `grid` (and one bar up, two across); its colour (0–1 rgb), its bars' width and depth in metres |
+
+## 360° background on a dome (`settings.json`)
+
+Two keys of Scanity's own in the scene's `settings.json` `background` (upstream's schema passes them by), written by Scanity Studio:
+
+```json
+"background": { "color": [0, 0, 0], "skyboxRotation": 45, "skyboxProjection": { "type": "dome", "size": 20, "height": 1.6 } }
+```
+
+`skyboxRotation` turns the background panorama (`skybox.webp`) about the vertical, in degrees. `skyboxProjection` of type `dome` draws it on a dome over a floor instead of infinitely far: the dome's radius is `size` metres, the floor is the scene's base plane (y = 0) and the panorama was taken from `height` above it, so the scene stands in the panorama's surroundings at their scale. The engine projects a sky onto its dome only from a cubemap, so the loaded panorama is reprojected into one once (`scanity/skybox-projection.ts`).
 
 ## Deploying
 

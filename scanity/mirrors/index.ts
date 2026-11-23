@@ -5,7 +5,7 @@ import type { ViewerHandle } from '../../src/index';
 
 import { MirrorPortals, loadMirrors } from './mirror-portals';
 
-// Attaches the mirror portals from mirrors.json to a viewer from the outside: the scene's
+// Attaches the mirror portals and windows from mirrors.json to a viewer from the outside: the scene's
 // entities are found by the names src/index.ts gives them ('camera', 'gsplat'), and the mirrors
 // are posed every frame from the app's own prerender event, after the camera has moved.
 const initMirrors = (viewer: ViewerHandle, mirrorsUrl: string) => {
@@ -50,11 +50,11 @@ const initMirrors = (viewer: ViewerHandle, mirrorsUrl: string) => {
         const gsplat = app.root.findByName('gsplat') as Entity | null;
         if (!camera?.camera || !gsplat?.gsplat) return;
 
-        if (configs.mirrors.length === 0) {
+        if (configs.mirrors.length === 0 && configs.windows.length === 0) {
             app.off('prerender', onPrerender);
             return;
         }
-        portals = new MirrorPortals(app, camera, gsplat, configs.mirrors, sceneBound(gsplat), configs.quality);
+        portals = new MirrorPortals(app, camera, gsplat, configs.mirrors, sceneBound(gsplat), configs.quality, configs.windows);
         portals.update();
     };
 
