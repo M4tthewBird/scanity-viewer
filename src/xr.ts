@@ -10,11 +10,13 @@ import type { StochasticSplatRenderer } from './render/stochastic-splat-renderer
 import { TeleportTarget } from './teleport-target';
 import type { Global, XrMode } from './types';
 import { XrArPlacement } from './xr-ar-placement';
+import { patchControllerHands, withoutControllerHand } from './xr-controller-hand-patch';
 import { initXrDepthClear } from './xr-depth-clear';
 import { XrGrabMove } from './xr-grab-move';
 import { XrGroundDisc } from './xr-ground-disc';
 import { XrHandStyle } from './xr-hand-style';
 import { XrIceCream } from './xr-ice-cream';
+import { isHand } from './xr-input';
 import { XrObjectGrab } from './xr-object-grab';
 import { XrObjectShadow } from './xr-object-shadow';
 import { XrPalmMenu } from './xr-palm-menu';
@@ -41,6 +43,26 @@ const CAPSULE_HOVER = 0.2;
 const FLOOR_SETTLE = 500;
 // how often, at most, a lost XR projection layer is made again (see layerLost)
 const LAYER_RETRY_MS = 1000;
+// Whether the grid around the user's feet shows (XrGroundDisc), a switch in the menu kept under this
+// origin-wide key: on until the user turns it off
+const GRID_KEY = 'xrGrid';
+
+const readGrid = () => {
+    try {
+        return localStorage.getItem(GRID_KEY) !== 'false';
+    } catch {
+        // Embedded documents can be denied storage.
+        return true;
+    }
+};
+
+const writeGrid = (show: boolean) => {
+    try {
+        localStorage.setItem(GRID_KEY, String(show));
+    } catch {
+        // Storage may be blocked or full; the choice still holds for this viewer.
+    }
+};
 
 // the device tests live with the quality decisions they drive (quality.ts); re-exported below
 // for the ui
@@ -156,7 +178,10 @@ const initXr = (global: Global) => {
     // its models by input source (the script's own typing is Script)
     const controllers = parent.script.create(XrControllers) as unknown as {
         controllers: Map<XrInputSource, { entity: Entity }>;
+        update(dt: number): void;
     };
+    // TEMPORARY: controllers that report a hand (SteamVR), as playcanvas/engine#10053 handles them
+    const controllerHandPatch = patchControllerHands(app, controllers);
     // the members of the navigation the viewer uses (the script's own typing is Script)
     const navigation = parent.script.create(XrNavigation) as unknown as TeleportArcNavigation & {
         validTeleportColor: Color;
@@ -193,7 +218,7 @@ const initXr = (global: Global) => {
     const handStyle = new XrHandStyle();
     const modelAdded = app.on('xr:controller:add', (source: XrInputSource, entity: Entity) => {
         scaleModel(entity);
-        if (source.hand) {
+        if (isHand(source)) {
             handStyle.apply(entity);
             if (xr.type === 'immersive-ar') entity.enabled = false;
         }
@@ -314,6 +339,7 @@ const initXr = (global: Global) => {
     let arPlacement: XrArPlacement | null = null;
     let grabMove: XrGrabMove | null = null;
     let groundDisc: XrGroundDisc | null = null;
+    let showGrid = readGrid();
     let objectShadow: XrObjectShadow | null = null;
     // whether the session's splat is the user's to handle, which the session's type decides
     let holding = false;
@@ -400,7 +426,7 @@ const initXr = (global: Global) => {
         if (grabMove) grabMove.enabled = !holding;
         navigation.enableTeleport = !holding;
         placeAtStart();
-        if (groundDisc) groundDisc.visible = !holding;
+        if (groundDisc) groundDisc.visible = !holding && showGrid;
         // without collision, the start stands on the splats' floor in front of the user, picked once
         // the session's first frames have posed the eyes and settled the scene (between frames, as
         // the picker needs)
@@ -629,6 +655,17 @@ const initXr = (global: Global) => {
                 state.iceCream = !state.iceCream;
             }
         },
+        {
+            // only where the grid is: a VR scene without collision
+            label: () => localize('xr-menu.grid'),
+            checked: () => showGrid,
+            visible: () => !!groundDisc && !holding,
+            action: () => {
+                showGrid = !showGrid;
+                writeGrid(showGrid);
+                if (groundDisc) groundDisc.visible = showGrid;
+            }
+        },
         ...(config.debug ? [{ label: () => 'Debug  ›', submenu: debugItems }] : []),
         {
             label: () => localize(xr.type === 'immersive-ar' ? 'xr-menu.exit-ar' : 'xr-menu.exit-vr'),
@@ -642,7 +679,7 @@ const initXr = (global: Global) => {
     // and, while the splat is held, takes the rest: the world to teleport in is in the hand
     const isSystemSelect = navigation._isSystemSelect.bind(navigation);
     navigation._isSystemSelect = (source: XrInputSource) =>
-        isSystemSelect(source) || menu.select(source) || !!iceCream?.holding;
+        withoutControllerHand(source, () => isSystemSelect(source)) || menu.select(source) || !!iceCream?.holding;
 
     const cancel = events.on('inputEvent', (event) => {
         if (event === 'cancel' && xr.active) {
@@ -735,6 +772,7 @@ const initXr = (global: Global) => {
             cancel.off();
             updating.off();
             modelAdded.off();
+            controllerHandPatch.off();
             handStyle.destroy();
             forgetReferenceSpace();
             menu.destroy();
