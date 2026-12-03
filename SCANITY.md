@@ -2,7 +2,7 @@
 
 The viewer behind `viewer.scanity.cz` is the [PlayCanvas SuperSplat viewer](https://github.com/playcanvas/supersplat-viewer) (MIT) with a Scanity layer on top. The repository keeps upstream's code as it is and adds Scanity in its own folder, so a new upstream release is a merge rather than a port.
 
-Current base: **SuperSplat Viewer 1.43.2** (PlayCanvas engine 2.24.1).
+Current base: **SuperSplat Viewer 1.44.0** (PlayCanvas engine 2.24.3).
 
 ## Layout
 
@@ -22,7 +22,7 @@ Current base: **SuperSplat Viewer 1.43.2** (PlayCanvas engine 2.24.1).
 | ---- | ---- |
 | `index.html` | The page. Resolves `?id=` to the scene folder in R2 (splat, `settings.json` or `<id>.json`, else the viewer's default settings, `poster.jpg`, `collision.glb`, `mirrors.json`, background `skybox.webp` or `background.webp`, else the colour from `settings.json`); picks WebGL for scenes with mirrors; loads Manrope |
 | `main.ts` | Calls upstream's `createViewer()`, then attaches the modules below to the handle it returns |
-| `theme.scss` | The Scanity look over upstream's markup: tokens, glass pills and panels, hotspots, joystick |
+| `theme.scss` | The Scanity look over upstream's markup: tokens (`--sse-*`, incl. `--sse-font` since 1.44), glass pills and panels, hotspots, joystick. Upstream documents only the tokens as stable; the class overrides need a look after each update |
 | `brand.ts` | Scanity logo (always visible, links to scanity.cz; its paths are shared with `loading-glow.ts`); info panel says "Scanity Viewer" and credits SuperSplat and PlayCanvas |
 | `annotation-gaze.ts` | Annotations stay quietly visible (a dot from afar, the number up close); walking up to one and looking at it opens its detail without moving the camera |
 | `help-panel.ts`, `help-strings.json` | The quick-start guide: opens by itself on the first visit (already while loading) with the controls of the current mode, desktop / touch tabs, "don't show again"; reopened from the info panel. Upstream's controls panel at the bottom right stays as it is |

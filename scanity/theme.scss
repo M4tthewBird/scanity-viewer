@@ -83,6 +83,8 @@ $nav-own-row-below: 560px;
     --sse-bkg-dark: #{$ink-soft};
     --sse-bkg-darkest: #{$ink};
     --sse-bkg-light: #e9ecef;
+    // upstream reads the font from this token since 1.44 (its newer panels and menus too)
+    --sse-font: #{$font};
 
     font-family: $font;
 
