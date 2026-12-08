@@ -310,9 +310,31 @@ $nav-own-row-below: 560px;
 
     // ---- settings panel --------------------------------------------------
 
+    // Both panels open above the toolbar, their bottom edge at --scn-panel-bottom (raised when the touch
+    // annotation navigator takes its own row, below). They are never taller than the room above that edge,
+    // so in a short viewer (an embed on a phone) they scroll inside instead of running out at the top.
+    .sse-settingsPanel,
+    .sse-controlsHint {
+        bottom: var(--scn-panel-bottom, calc(#{$safe-bottom} + 60px));
+        max-height: calc(100% - #{$safe-top} - var(--scn-panel-bottom, calc(#{$safe-bottom} + 60px)));
+        box-sizing: border-box;
+    }
+
     .sse-settingsPanel {
         @include glass($glass-panel, 20px);
         box-shadow: $panel-shadow;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        // the viewer turns touch panning off; the panel takes vertical swipes back so it can scroll
+        touch-action: pan-y;
+
+        * {
+            touch-action: pan-y;
+        }
+
+        > .sse-settingsGroup {
+            flex-shrink: 0;
+        }
 
         > .sse-settingsGroup {
             &:not(:last-child) {
@@ -360,14 +382,14 @@ $nav-own-row-below: 560px;
         }
     }
 
-    // ---- controls panel (the current mode's controls) --------------------
+    // ---- controls panel (the current mode's controls; title row at the bottom since 1.44) ----
 
     .sse-controlsHint {
         padding: 10px 10px 10px 14px;
         @include glass($glass-panel, 20px);
         box-shadow: $panel-shadow;
 
-        > .sse-controlsHintHeader {
+        > .sse-controlsHintFooter {
             > .sse-controlsHintIcon {
                 fill: $scan-blue;
             }
@@ -387,7 +409,7 @@ $nav-own-row-below: 560px;
         }
 
         > .sse-controlsHintRows {
-            border-top-color: $hairline;
+            border-bottom-color: $hairline;
 
             > .sse-controlsHintItem {
                 min-height: 32px;
@@ -1329,7 +1351,7 @@ $nav-own-row-below: 560px;
         &:has(.sse-annotationNav.sse-touch:not(.sse-hidden)) {
             .sse-controlsHint,
             .sse-settingsPanel {
-                bottom: calc(#{$safe-bottom} + 112px);
+                --scn-panel-bottom: calc(#{$safe-bottom} + 112px);
             }
 
             .sse-joystickBase {
@@ -1341,6 +1363,49 @@ $nav-own-row-below: 560px;
                 width: auto;
                 right: max(16px, env(safe-area-inset-right));
                 max-width: none;
+            }
+        }
+    }
+
+    // ---- short viewers (an embed on a phone, ~270px tall) --------------------
+    // The logo gets smaller. While the settings or controls panel is open it gets the height: the logo and
+    // the touch annotation navigator step aside, and the panel sits right above the toolbar again.
+    @media (max-height: 420px) {
+        .scn-brandLogo {
+            gap: 7px;
+            padding: 6px 13px 6px 10px;
+            transition:
+                opacity 200ms ease,
+                transform 150ms ease,
+                box-shadow 150ms ease;
+
+            > svg {
+                height: 15px;
+            }
+
+            > span {
+                font-size: 0.95rem;
+            }
+        }
+
+        &:has(.sse-settingsPanel:not(.sse-hidden)),
+        &:has(.sse-controlsHint:not(.sse-hidden)) {
+            .scn-brandLogo {
+                opacity: 0;
+                pointer-events: none;
+            }
+
+            .sse-buttonsContainer > .sse-annotationNav.sse-touch {
+                display: none;
+            }
+        }
+
+        // (both :has, so this outweighs the raised position for the navigator's own row above)
+        &:has(.sse-settingsPanel:not(.sse-hidden)):has(.sse-annotationNav.sse-touch),
+        &:has(.sse-controlsHint:not(.sse-hidden)):has(.sse-annotationNav.sse-touch) {
+            .sse-controlsHint,
+            .sse-settingsPanel {
+                --scn-panel-bottom: calc(#{$safe-bottom} + 60px);
             }
         }
     }
