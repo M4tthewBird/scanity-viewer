@@ -1371,6 +1371,29 @@ $nav-own-row-below: 560px;
     // The logo gets smaller. While the settings or controls panel is open it gets the height: the logo and
     // the touch annotation navigator step aside, and the panel sits right above the toolbar again.
     @media (max-height: 420px) {
+        // an annotation's panel stays a note beside its point, not a sheet over the scene: narrower, smaller type,
+        // the text cut to two lines (the title is in the navigator below too); the panel's own position follows
+        // its size (upstream places it from its measured box)
+        .sse-annotations > .sse-annotation {
+            max-width: min(220px, calc(100% - 24px));
+            padding: 8px 11px 9px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            line-height: 1.45;
+
+            > .sse-annotation-title {
+                font-size: 0.78rem;
+            }
+
+            > .sse-annotation-text {
+                display: -webkit-box;
+                -webkit-box-orient: vertical;
+                -webkit-line-clamp: 2;
+                line-clamp: 2;
+                overflow: hidden;
+            }
+        }
+
         .scn-brandLogo {
             gap: 7px;
             padding: 6px 13px 6px 10px;
@@ -1389,7 +1412,7 @@ $nav-own-row-below: 560px;
         }
 
         &:has(.sse-settingsPanel:not(.sse-hidden)),
-        &:has(.sse-controlsHint:not(.sse-hidden)) {
+        &:not(.scn-quietStart):has(.sse-controlsHint:not(.sse-hidden)) {
             .scn-brandLogo {
                 opacity: 0;
                 pointer-events: none;
@@ -1402,10 +1425,149 @@ $nav-own-row-below: 560px;
 
         // (both :has, so this outweighs the raised position for the navigator's own row above)
         &:has(.sse-settingsPanel:not(.sse-hidden)):has(.sse-annotationNav.sse-touch),
-        &:has(.sse-controlsHint:not(.sse-hidden)):has(.sse-annotationNav.sse-touch) {
+        &:not(.scn-quietStart):has(.sse-controlsHint:not(.sse-hidden)):has(.sse-annotationNav.sse-touch) {
             .sse-controlsHint,
             .sse-settingsPanel {
                 --scn-panel-bottom: calc(#{$safe-bottom} + 60px);
+            }
+        }
+    }
+
+    // ---- short viewers (scanity/compact.ts, below 560px): a quiet start, compact panels ----------------------
+    // The controls panel starts hidden (not closed: the visitor's remembered choice stays), its button not lit
+    &.scn-quietStart {
+        .sse-controlsHint {
+            display: none !important;
+        }
+
+        .sse-controlsButton.sse-active {
+            color: var(--sse-text);
+            background-color: transparent;
+        }
+    }
+
+    @media (max-height: 559px) {
+        // the quick-start guide in a short viewer: a sheet over the whole viewer, as in the original but pared
+        // down so the four gestures show whole, two by two, as compact chips (the glyph beside the words); head,
+        // tabs and foot smaller, the gestures scrolling if a mode has more
+        .scn-help {
+            padding: 6px;
+        }
+
+        // as tall as its content (centred), at most the viewer
+        .scn-helpContent {
+            width: 100%;
+            max-height: 100%;
+            padding: 10px 12px 8px;
+            border-radius: 16px;
+        }
+
+        .scn-helpEyebrow {
+            display: none;
+        }
+
+        .scn-helpTitle {
+            font-size: 0.86rem;
+            line-height: 1.25;
+        }
+
+        .scn-helpHeadCopy {
+            gap: 6px;
+        }
+
+        .scn-helpClose {
+            width: 26px;
+            height: 26px;
+        }
+
+        .scn-helpTab {
+            padding: 4px 10px;
+            font-size: 9.5px;
+        }
+
+        .scn-helpBody {
+            margin-top: 8px;
+            gap: 6px;
+            align-content: start;
+        }
+
+        .scn-helpModeTitle {
+            font-size: 9.5px;
+        }
+
+        .scn-helpCards {
+            gap: 6px;
+        }
+
+        .scn-helpCard {
+            display: grid;
+            grid-template-columns: 26px minmax(0, 1fr);
+            column-gap: 8px;
+            row-gap: 0;
+            align-items: center;
+            padding: 7px 9px;
+            border-radius: 12px;
+            text-align: left;
+
+            > .scn-helpRowTitle {
+                font-size: 0.74rem;
+                line-height: 1.25;
+            }
+
+            > .scn-helpRowBody {
+                font-size: 0.62rem;
+                line-height: 1.3;
+            }
+        }
+
+        .scn-helpGlyph {
+            grid-row: span 2;
+            height: 26px;
+            margin: 0;
+
+            > svg {
+                width: 26px;
+                height: 26px;
+            }
+        }
+
+        .scn-helpRow,
+        .scn-helpChipRow {
+            gap: 10px;
+            padding: 7px 10px;
+        }
+
+        .scn-helpFoot {
+            margin-top: 6px;
+            padding-top: 6px;
+        }
+
+        .scn-helpRemember {
+            font-size: 0.66rem;
+        }
+
+        .scn-helpCta {
+            padding: 8px 14px;
+            font-size: 0.64rem;
+        }
+
+        // the info panel: what the viewer is and how to get the guide; the graphics details go
+        .sse-infoPanel > .sse-infoPanelContent {
+            max-height: calc(100% - 16px);
+            padding: 14px 16px 12px;
+            border-radius: 16px;
+            gap: 10px;
+
+            > .sse-viewerTitle > .scn-viewerLogo > svg {
+                height: 26px;
+            }
+
+            > .sse-viewerTitle > .sse-title-name {
+                font-size: 1rem;
+            }
+
+            > .sse-infoGpu {
+                display: none;
             }
         }
     }

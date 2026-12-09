@@ -37,6 +37,9 @@
                 height: 100%;
                 margin: 0;
                 overflow: hidden;
+                /* clip, not just hide: nothing may scroll the page sideways either (a focused or placed panel did,
+                   leaving the viewer shifted left inside an embed) */
+                overflow: clip;
             }
 
             /* scanity.cz's .demo-viewer-frame idle background, so there is no seam before the

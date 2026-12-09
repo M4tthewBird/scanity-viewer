@@ -434,7 +434,7 @@ const initHelpPanel = (viewer: ViewerHandle, root: HTMLElement) => {
         infoContent.querySelector('.sse-infoLinks')?.after(guide);
     }
 
-    // first visit
+    // first visit (in a short viewer too, as a compact sheet: theme.scss)
     if (!readSeen()) open();
 
     return () => {

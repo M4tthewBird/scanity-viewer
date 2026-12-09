@@ -1,5 +1,7 @@
 import type { ViewerHandle } from '../src/index';
 
+import { isCompact } from './compact';
+
 // A scene with walkable collision is meant to be walked through, so on touch it starts with
 // gaming controls (the joystick) rather than leaving the visitor to find the setting. Upstream
 // already starts such a scene in walk mode. Desktop is left alone: gaming controls there capture
@@ -8,7 +10,8 @@ const initDefaults = (viewer: ViewerHandle) => {
     const { state, events } = viewer;
 
     const apply = () => {
-        if (state.walkAllowed && state.inputMode === 'touch' && !state.gamingControls) {
+        // not in a short viewer (an embed on a phone): there the joystick would sit over the scene and the controls
+        if (state.walkAllowed && state.inputMode === 'touch' && !state.gamingControls && !isCompact()) {
             state.gamingControls = true;
         }
     };

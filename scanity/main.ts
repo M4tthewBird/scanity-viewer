@@ -10,6 +10,7 @@ import { initAnnotationGaze } from './annotation-gaze';
 import { initAnnotationLinks } from './annotation-links';
 import { initAnnotationList } from './annotation-list';
 import { initBrand } from './brand';
+import { initCompact } from './compact';
 import { initDefaults } from './defaults';
 import { initHelpPanel } from './help-panel';
 import { initJoystickFeedback } from './joystick';
@@ -60,6 +61,7 @@ const viewer = await createViewer({ container: document.body, settings: sceneSet
 const root = document.body.querySelector<HTMLElement>(':scope > .sse-viewer');
 
 initDefaults(viewer);
+initCompact(viewer, root);
 initLoadingCover(viewer, root);
 initLoadingGlow(viewer, root);
 

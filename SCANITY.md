@@ -20,7 +20,7 @@ Current base: **SuperSplat Viewer 1.44.0** (PlayCanvas engine 2.24.3).
 
 | File | Does |
 | ---- | ---- |
-| `index.html` | The page. Resolves `?id=` to the scene folder in R2 (splat, `settings.json` or `<id>.json`, else the viewer's default settings, `poster.jpg`, `collision.glb`, `mirrors.json`, background `skybox.webp` or `background.webp`, else the colour from `settings.json`); picks WebGL for scenes with mirrors; loads Manrope |
+| `index.html` | The page (`overflow: clip` on html and body, so nothing can scroll the viewer sideways inside an embed). Resolves `?id=` to the scene folder in R2 (splat, `settings.json` or `<id>.json`, else the viewer's default settings, `poster.jpg`, `collision.glb`, `mirrors.json`, background `skybox.webp` or `background.webp`, else the colour from `settings.json`); picks WebGL for scenes with mirrors; loads Manrope |
 | `main.ts` | Calls upstream's `createViewer()`, then attaches the modules below to the handle it returns |
 | `theme.scss` | The Scanity look over upstream's markup: tokens (`--sse-*`, incl. `--sse-font` since 1.44), glass pills and panels, hotspots, joystick. Upstream documents only the tokens as stable; the class overrides need a look after each update. The settings and controls panels open at `--scn-panel-bottom` and are never taller than the room above it (they scroll inside); in a viewer under 420px tall (the website's embed on a phone) the logo is smaller, and while a panel is open the logo and the touch annotation navigator step aside |
 | `brand.ts` | Scanity logo (always visible, links to scanity.cz; its paths are shared with `loading-glow.ts`); info panel says "Scanity Viewer" and credits SuperSplat and PlayCanvas |
@@ -30,7 +30,8 @@ Current base: **SuperSplat Viewer 1.44.0** (PlayCanvas engine 2.24.3).
 | `annotation-list.ts` | Clicking the annotation title opens a list of all annotations; on touch the navigator sits in the bottom row |
 | `mirrors/` | Live mirror reflections from `mirrors.json`, at the quality its `quality` section asks for (see Mirror quality), and windows with a view and a frame (see Windows). Scanity Studio's Editor carries a copy of `mirror-portals.ts`, `shaders.ts` and `types.ts` (`src/mirrors/`) for its preview: keep the two in step |
 | `skybox-projection.ts` | The 360° background turned, or drawn on a dome over the floor at its real size, from `background.skyboxRotation` and `background.skyboxProjection` in `settings.json` (see 360° background on a dome) |
-| `defaults.ts` | Gaming controls (joystick) on by default on touch when the scene is walkable |
+| `compact.ts` | A short viewer (below 560px: the website's embed on a phone, a small window): the controls panel starts hidden (`scn-quietStart`, its remembered open state untouched) until the controls button is pressed, and the joystick does not switch itself on. The theme makes the panels compact there: the quick-start guide (still opening on the first visit) as a sheet with the gestures as 2x2 chips, the info panel without the graphics details, the annotation panel narrow with two lines of text |
+| `defaults.ts` | Gaming controls (joystick) on by default on touch when the scene is walkable, except in a short viewer |
 | `joystick.ts` | Marks the held joystick so the theme can brighten it |
 | `walk-only.ts` | `?walkonly`: keeps the viewer in walk mode |
 | `orbit-only.ts` | `?orbitonly`: keeps the viewer in orbit mode (and the animation tour), bounded to the object |
